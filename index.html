@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Cripto</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background-color: #121212; 
+            color: #ffffff; 
+            text-align: center; 
+            margin: 0;
+            padding: 20px;
+        }
+        .contenedor { 
+            width: 90%; 
+            max-width: 1200px;
+            margin: 0 auto; 
+        }
+        /* Contenedor flexible para poner las gráficas lado a lado */
+        .grid-graficas {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+            margin-top: 30px;
+        }
+        /* Tarjetas individuales para cada gráfica */
+        .tarjeta {
+            flex: 1;
+            min-width: 300px;
+            background-color: #1e1e1e;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0px 4px 15px rgba(0, 0, 0, 0.5);
+        }
+        canvas {
+            width: 100% !important;
+            max-height: 350px;
+        }
+    </style>
+</head>
+<body>
+    <div class="contenedor">
+        <h1>🚀 Monitor de Criptomonedas (Top 10)</h1>
+        <p>Análisis en tiempo real del mercado global</p>
+        
+        <div class="grid-graficas">
+            <!-- Tarjeta 1: Gráfica de Barras -->
+            <div class="tarjeta">
+                <h3>Variación de 24 horas (%)</h3>
+                <canvas id="graficaVariacion"></canvas>
+            </div>
+
+            <!-- Tarjeta 2: Gráfica de Dona -->
+            <div class="tarjeta">
+                <h3>Dominio de Mercado (Market Cap)</h3>
+                <canvas id="graficaMarketCap"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function cargarGraficas() {
+            try {
+                // 1. Consumimos tu API en FastAPI
+                const respuesta = await fetch("http://127.0.0.1:8000/api/cripto");
+                const datos = await respuesta.json();
+
+                // 2. Extraer los datos para los ejes
+                const nombresMonedas = datos.map(cripto => cripto.name);
+                const variacionPorcentual = datos.map(cripto => cripto.price_change_percentage_24h);
+                const marketCap = datos.map(cripto => cripto.market_cap);
+
+                // --- GRÁFICA 1: BARRAS (Variación 24h) ---
+                const coloresBarras = variacionPorcentual.map(valor => 
+                    valor > 0 ? 'rgba(75, 192, 192, 0.8)' : 'rgba(255, 99, 132, 0.8)'
+                );
+                
+                const ctxBarras = document.getElementById('graficaVariacion').getContext('2d');
+                new Chart(ctxBarras, {
+                    type: 'bar',
+                    data: {
+                        labels: nombresMonedas,
+                        datasets: [{
+                            label: 'Fluctuación 24h (%)',
+                            data: variacionPorcentual,
+                            backgroundColor: coloresBarras,
+                            borderRadius: 4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: { legend: { display: false } }
+                    }
+                });
+
+                // --- GRÁFICA 2: DONA (Market Cap) ---
+                // Generamos una paleta de colores para las rebanadas
+                const coloresDona = [
+                    '#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF',
+                    '#FF9F40', '#E7E9ED', '#8AC926', '#1982C4', '#6A4C93'
+                ];
+
+                const ctxDona = document.getElementById('graficaMarketCap').getContext('2d');
+                new Chart(ctxDona, {
+                    type: 'doughnut',
+                    data: {
+                        labels: nombresMonedas,
+                        datasets: [{
+                            data: marketCap,
+                            backgroundColor: coloresDona,
+                            borderWidth: 0 // Quitamos los bordes para que luzca más limpio
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: { 
+                            legend: { 
+                                position: 'right', // Leyenda a la derecha
+                                labels: { color: '#ffffff' }
+                            } 
+                        }
+                    }
+                });
+
+            } catch (error) {
+                console.error("Error conectando con la API:", error);
+            }
+        }
+
+        cargarGraficas();
+    </script>
+</body>
+</html>
